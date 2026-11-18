@@ -1,0 +1,23 @@
+package vn.stagepass.core.user;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface UserRepository extends JpaRepository<User, UUID> {
+    @Query("select u from User u where lower(u.email) = lower(?1)")
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    Optional<User> findByUsername(String username);
+
+    /** Khóa dòng người dùng khi trừ Xu, để hai lần mua cùng lúc không tiêu quá số dư. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = ?1")
+    Optional<User> findForUpdate(UUID id);
+
+    boolean existsByUsername(String username);
+
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(?1)")
+    boolean existsByEmailIgnoreCase(String email);
+}

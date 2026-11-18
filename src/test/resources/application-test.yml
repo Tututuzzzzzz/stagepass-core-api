@@ -1,0 +1,16 @@
+# Test chạy trên PostgreSQL thật nhưng trong schema riêng "stagepass_test", được xóa sạch trước mỗi lần chạy.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/stagepass?currentSchema=stagepass_test}
+  flyway:
+    schemas: stagepass_test
+    default-schema: stagepass_test
+    clean-disabled: false
+  jpa:
+    properties:
+      hibernate.default_schema: stagepass_test
+
+stagepass:
+  storage-dir: ${java.io.tmpdir}/stagepass-test-media
+  webhook-secret: test-webhook-secret
+  simulate-payments: true
