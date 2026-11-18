@@ -45,4 +45,4 @@ stagepass:
   # Cho phép endpoint "giả lập đã chuyển khoản" (chỉ bật khi phát triển)
   simulate-payments: ${SIMULATE_PAYMENTS:true}
   # Nguồn web-app được phép gọi API trực tiếp (khi không đi qua proxy của Next.js)
-  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3100}

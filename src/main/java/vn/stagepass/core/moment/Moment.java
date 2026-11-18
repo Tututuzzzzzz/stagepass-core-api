@@ -18,8 +18,8 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "moments")
 public class Moment {
-    /** Bảng màu lightstick: ba màu hex. */
-    public record Palette(String a, String b, String c) {}
+    /** Lightstick: ba màu hex + hình dáng đầu đèn (orb, heart, star, crown, ring, bar). */
+    public record Palette(String a, String b, String c, String shape) {}
 
     /** Một bài trong setlist. link: YouTube / Spotify để phát lại. */
     public record Song(String title, String note, Boolean encore, String link) {}

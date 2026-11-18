@@ -36,7 +36,8 @@ public final class MomentDtos {
     public record PaletteIn(
             @NotNull @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Màu không hợp lệ") String a,
             @NotNull @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Màu không hợp lệ") String b,
-            @NotNull @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Màu không hợp lệ") String c) {}
+            @NotNull @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Màu không hợp lệ") String c,
+            @Pattern(regexp = "^(orb|heart|star|crown|ring|bar)$", message = "Hình lightstick không hợp lệ") String shape) {}
 
     public record SongIn(
             @NotBlank(message = "Tên bài không được trống") @Size(max = 120) String title,

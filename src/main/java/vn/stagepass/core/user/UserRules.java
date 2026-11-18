@@ -9,7 +9,7 @@ public final class UserRules {
 
     public static final Pattern USERNAME = Pattern.compile("^[a-z0-9](?:[a-z0-9._]{1,22}[a-z0-9])$");
     private static final Set<String> RESERVED = Set.of(
-            "admin", "settings", "wallet", "pricing", "login", "signup", "new", "me", "api", "u", "stagepass");
+            "admin", "settings", "wallet", "pricing", "login", "signup", "new", "me", "api", "u", "stagepass", "demo");
 
     /** null nếu hợp lệ, ngược lại là câu báo lỗi. */
     public static String usernameError(String u) {

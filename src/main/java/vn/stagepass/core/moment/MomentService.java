@@ -123,7 +123,7 @@ public class MomentService {
         m.setZone(blankToNull(r.zone()));
         m.setSeat(blankToNull(r.seat()));
         m.setGate(blankToNull(r.gate()));
-        m.setPalette(new Palette(r.palette().a(), r.palette().b(), r.palette().c()));
+        m.setPalette(new Palette(r.palette().a(), r.palette().b(), r.palette().c(), r.palette().shape()));
         m.setLightstick(trim(r.lightstick()));
         m.setMood(trim(r.mood()));
         m.setDiary(trim(r.diary()));
