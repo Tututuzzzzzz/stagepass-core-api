@@ -107,7 +107,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/users/**", "/api/v1/media/**", "/api/v1/catalog", "/api/v1/usernames/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/**", "/api/v1/media/**", "/api/v1/catalog", "/api/v1/usernames/**", "/api/v1/explore").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

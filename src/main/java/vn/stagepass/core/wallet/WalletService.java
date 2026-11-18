@@ -148,14 +148,6 @@ public class WalletService {
         }
     }
 
-    /** Giả lập ngân hàng báo có cho đơn của chính mình (chỉ dùng khi phát triển). */
-    @Transactional
-    public OrderDto simulatePaid(UUID userId, String code) {
-        TopupOrder o = topups.findById(code).filter(x -> x.getUserId().equals(userId))
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lệnh nạp"));
-        return confirmPayment(code, o.getVnd());
-    }
-
     /** Mở / gia hạn VIP bằng Xu. Gia hạn khi còn hạn thì cộng nối tiếp vào ngày hết hạn. */
     @Transactional
     public WalletDto buyVip(UUID userId, String planId) {

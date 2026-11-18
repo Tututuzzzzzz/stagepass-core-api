@@ -3,6 +3,7 @@ package vn.stagepass.core.wallet;
 import jakarta.validation.constraints.NotBlank;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +21,6 @@ import vn.stagepass.core.wallet.WalletService.WalletDto;
 
 @RestController
 public class WalletController {
-    /** Thông tin nhận chuyển khoản hiển thị cùng mã VietQR (mô phỏng). */
-    public static final Map<String, String> BANK = Map.of("name", "MB Bank", "account", "0000 1234 5678", "holder", "CONG TY STAGEPASS (DEMO)");
-
     private final WalletService wallet;
     private final AppProperties props;
 
@@ -39,14 +37,16 @@ public class WalletController {
 
     @GetMapping("/api/v1/catalog")
     public Map<String, Object> catalog() {
-        return Map.of(
-                "packs", Catalog.PACKS,
-                "plans", Catalog.PLANS,
-                "freeQuota", Catalog.FREE_QUOTA,
-                "vipQuota", Catalog.VIP_QUOTA,
-                "topupTtlMinutes", Catalog.TOPUP_TTL_MIN,
-                "bank", BANK,
-                "simulatePayments", props.simulatePayments());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("packs", Catalog.PACKS);
+        out.put("plans", Catalog.PLANS);
+        out.put("freeQuota", Catalog.FREE_QUOTA);
+        out.put("vipQuota", Catalog.VIP_QUOTA);
+        out.put("topupTtlMinutes", Catalog.TOPUP_TTL_MIN);
+        // chưa cấu hình tài khoản nhận tiền thì không trả "bank": web-app hiện thông báo nạp Xu tạm đóng
+        AppProperties.Bank b = props.bank();
+        if (b.configured()) out.put("bank", Map.of("name", b.name(), "bin", b.bin(), "account", b.account(), "holder", b.holder()));
+        return out;
     }
 
     @GetMapping("/api/v1/wallet")
@@ -57,19 +57,15 @@ public class WalletController {
     @PostMapping("/api/v1/wallet/topups")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderDto topup(@RequestBody @jakarta.validation.Valid TopupRequest req) {
+        if (!props.bank().configured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "payments_unavailable", "Nạp Xu tạm thời chưa mở");
+        }
         return wallet.createTopup(CurrentUser.require(), req.packId());
     }
 
     @PostMapping("/api/v1/wallet/topups/{code}/cancel")
     public OrderDto cancel(@PathVariable String code) {
         return wallet.cancelTopup(CurrentUser.require(), code);
-    }
-
-    /** Chỉ bật khi phát triển (stagepass.simulate-payments=true): giả lập ngân hàng báo đã nhận tiền. */
-    @PostMapping("/api/v1/wallet/topups/{code}/simulate-paid")
-    public OrderDto simulate(@PathVariable String code) {
-        if (!props.simulatePayments()) throw ApiException.notFound("Không tìm thấy");
-        return wallet.simulatePaid(CurrentUser.require(), code);
     }
 
     @PostMapping("/api/v1/vip/purchase")

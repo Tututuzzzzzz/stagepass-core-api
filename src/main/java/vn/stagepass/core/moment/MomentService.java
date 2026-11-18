@@ -19,9 +19,13 @@ import vn.stagepass.core.media.MediaService;
 import vn.stagepass.core.media.MediaService.MediaDto;
 import vn.stagepass.core.moment.Moment.Palette;
 import vn.stagepass.core.moment.Moment.Song;
+import vn.stagepass.core.moment.MomentDtos.CommunityStats;
+import vn.stagepass.core.moment.MomentDtos.ExploreDto;
+import vn.stagepass.core.moment.MomentDtos.ExploreItem;
 import vn.stagepass.core.moment.MomentDtos.MediaRef;
 import vn.stagepass.core.moment.MomentDtos.MomentDto;
 import vn.stagepass.core.moment.MomentDtos.MomentRequest;
+import vn.stagepass.core.moment.MomentDtos.OwnerDto;
 import vn.stagepass.core.moment.MomentDtos.ProfileDto;
 import vn.stagepass.core.user.User;
 import vn.stagepass.core.user.UserRepository;
@@ -66,6 +70,27 @@ public class MomentService {
                 .filter(x -> u.getId().equals(viewerId) || (x.getVisibility() != Visibility.PRIVATE && x.getHiddenAt() == null))
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỷ niệm"));
         return withMedia(List.of(m)).get(0);
+    }
+
+    /** Trang chủ: kỷ niệm công khai mới nhất kèm chủ, và số liệu chung. */
+    @Transactional(readOnly = true)
+    public ExploreDto explore(int limit) {
+        List<Moment> list = moments.latestPublic(org.springframework.data.domain.PageRequest.of(0, limit));
+        Map<UUID, User> owners = users.findAllById(list.stream().map(Moment::getOwnerId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(User::getId, x -> x));
+        List<MomentDto> dtos = withMedia(list);
+        List<ExploreItem> items = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            User o = owners.get(list.get(i).getOwnerId());
+            items.add(new ExploreItem(new OwnerDto(o.getUsername(), o.getDisplayName(), avatarUrl(o)), dtos.get(i)));
+        }
+        Object[] r = moments.communityStats().get(0);
+        CommunityStats stats = new CommunityStats(n(r[0]), n(r[1]), n(r[2]), n(r[3]), n(r[4]));
+        return new ExploreDto(items, stats);
+    }
+
+    private static long n(Object o) {
+        return o == null ? 0 : ((Number) o).longValue();
     }
 
     // ---------- ghi ----------

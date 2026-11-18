@@ -75,4 +75,14 @@ public final class MomentDtos {
 
     public record ProfileDto(
             String username, String name, String bio, String avatarUrl, boolean owner, List<MomentDto> moments) {}
+
+    /** Chủ của một kỷ niệm trên trang khám phá. */
+    public record OwnerDto(String username, String name, String avatarUrl) {}
+
+    public record ExploreItem(OwnerDto owner, MomentDto moment) {}
+
+    /** Số liệu tổng của cả cộng đồng (đếm cả kỷ niệm riêng tư, chỉ trả về con số). */
+    public record CommunityStats(long moments, long users, long artists, long cities, long songs) {}
+
+    public record ExploreDto(List<ExploreItem> moments, CommunityStats stats) {}
 }

@@ -40,7 +40,7 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | `COOKIE_SECURE` | `false` | `true` khi chạy HTTPS |
 | `STORAGE_DIR` | `./data/media` | Nơi lưu ảnh/video (sẽ thay bằng Cloudflare R2) |
 | `WEBHOOK_SECRET` | khóa dev | Khóa cổng thanh toán gửi kèm header `X-Webhook-Secret` |
-| `SIMULATE_PAYMENTS` | `true` | Bật nút "giả lập đã chuyển khoản". **Tắt khi chạy thật** |
+| `BANK_NAME` / `BANK_BIN` / `BANK_ACCOUNT` / `BANK_HOLDER` | (trống) | Tài khoản nhận tiền nạp Xu, vd. `MB Bank` / `970422` / số tài khoản / tên chủ tài khoản (viết hoa không dấu). `BANK_BIN` là mã ngân hàng 6 số theo NAPAS, dùng để tạo mã VietQR. Chưa đặt đủ 4 biến thì nạp Xu tạm đóng |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3100` | Địa chỉ web-app và trang quản trị (stagepass-admin-web). Khi chạy thật phải gồm cả hai tên miền |
 | `ADMIN_EMAILS` | (trống) | Email được cấp quyền quản trị, phân cách bằng dấu phẩy. Áp dụng khi khởi động, đăng ký và đăng nhập |
 
@@ -59,10 +59,10 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | POST / PUT / DELETE | `/moments`, `/moments/{id}` | Ảnh gắn theo `media: [{id, caption}]` đúng thứ tự |
 | POST | `/media` | multipart `file`, `thumb` (tùy chọn), `aspect`, `time` |
 | GET | `/media/{id}/file`, `/media/{id}/thumb` | Hỗ trợ tải từng đoạn (Range) cho video |
-| GET | `/catalog` | Gói nạp, gói VIP, hạn mức |
+| GET | `/explore?limit=6` | Trang chủ: kỷ niệm công khai mới nhất (kèm chủ) và số liệu cộng đồng; không cần đăng nhập |
+| GET | `/catalog` | Gói nạp, gói VIP, hạn mức, tài khoản nhận tiền (`bank`, chỉ có khi đã cấu hình) |
 | GET | `/wallet` | Số dư, sổ Xu, lệnh nạp |
-| POST | `/wallet/topups`, `/wallet/topups/{code}/cancel` | |
-| POST | `/wallet/topups/{code}/simulate-paid` | Chỉ khi `SIMULATE_PAYMENTS=true` |
+| POST | `/wallet/topups`, `/wallet/topups/{code}/cancel` | 503 `payments_unavailable` khi chưa cấu hình `BANK_*` |
 | POST | `/vip/purchase` | `planId`: `vip30` / `vip90` / `vip365` |
 | POST | `/payments/webhook` | `{code, amount}` + header `X-Webhook-Secret`. Sai số tiền → 422, số tiền thực nhận được lưu lại để admin đối soát |
 | POST | `/reports` | `{momentId, reason, note}`; `reason`: `copyright` / `nsfw` / `spam` / `privacy` / `other` |

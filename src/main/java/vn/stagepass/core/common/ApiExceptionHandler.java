@@ -11,6 +11,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -68,8 +70,20 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorBody("not_found", "Không tìm thấy", null));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ErrorBody> badParam(MethodArgumentTypeMismatchException e) {
+        // vd. id không phải UUID, số trang không phải số
+        return ResponseEntity.badRequest().body(new ErrorBody("invalid", "Tham số không hợp lệ", null));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorBody> unexpected(Exception e) {
+        // Lỗi chuẩn của Spring MVC (sai phương thức 405, sai Content-Type 415, thiếu tham số 400...) đã mang sẵn mã HTTP.
+        if (e instanceof ErrorResponse er && er.getStatusCode().is4xxClientError()) {
+            int code = er.getStatusCode().value();
+            String msg = code == 405 ? "Phương thức không được hỗ trợ" : code == 415 ? "Định dạng dữ liệu không được hỗ trợ" : "Yêu cầu không hợp lệ";
+            return ResponseEntity.status(code).body(new ErrorBody(code == 405 ? "method_not_allowed" : "invalid", msg, null));
+        }
         log.error("Lỗi không mong muốn", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorBody("server_error", "Có lỗi xảy ra, hãy thử lại sau", null));

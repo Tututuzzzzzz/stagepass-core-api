@@ -11,11 +11,26 @@ public record AppProperties(
         boolean cookieSecure,
         String storageDir,
         String webhookSecret,
-        boolean simulatePayments,
+        Bank bank,
         List<String> allowedOrigins,
         List<String> adminEmails) {
 
+    /**
+     * Tài khoản nhận chuyển khoản nạp Xu (hiển thị cùng mã VietQR). Chưa khai báo đủ thì tính năng nạp Xu bị tắt.
+     * bin: mã ngân hàng 6 số theo NAPAS (vd. MB Bank 970422).
+     */
+    public record Bank(String name, String bin, String account, String holder) {
+        public boolean configured() {
+            return notBlank(name) && bin != null && bin.matches("[0-9]{6}") && notBlank(account) && notBlank(holder);
+        }
+
+        private static boolean notBlank(String s) {
+            return s != null && !s.isBlank();
+        }
+    }
+
     public AppProperties {
+        if (bank == null) bank = new Bank(null, null, null, null);
         if (jwtSecret == null || jwtSecret.length() < 32) {
             throw new IllegalStateException("stagepass.jwt-secret phải dài ít nhất 32 ký tự");
         }

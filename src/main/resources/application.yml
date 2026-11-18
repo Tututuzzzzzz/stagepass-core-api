@@ -42,8 +42,12 @@ stagepass:
   storage-dir: ${STORAGE_DIR:./data/media}
   # Khóa bí mật mà cổng thanh toán gửi kèm webhook (header X-Webhook-Secret)
   webhook-secret: ${WEBHOOK_SECRET:dev-webhook-secret}
-  # Cho phép endpoint "giả lập đã chuyển khoản" (chỉ bật khi phát triển)
-  simulate-payments: ${SIMULATE_PAYMENTS:true}
+  # Tài khoản nhận chuyển khoản nạp Xu. Chưa đặt đủ 4 biến thì nạp Xu tạm đóng (API trả 503).
+  bank:
+    name: ${BANK_NAME:}
+    bin: ${BANK_BIN:}
+    account: ${BANK_ACCOUNT:}
+    holder: ${BANK_HOLDER:}
   # Nguồn được phép gọi API: web-app (3000) và trang quản trị stagepass-admin-web (3001). Next.js chuyển tiếp nguyên header Origin nên vẫn cần khai báo.
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:3100}
   # Email được cấp quyền quản trị (phân cách bằng dấu phẩy). Áp dụng khi khởi động, đăng ký và đăng nhập.

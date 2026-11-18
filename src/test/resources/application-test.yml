@@ -13,5 +13,9 @@ spring:
 stagepass:
   storage-dir: ${java.io.tmpdir}/stagepass-test-media
   webhook-secret: test-webhook-secret
-  simulate-payments: true
+  bank:
+    name: Test Bank
+    bin: "970422"
+    account: "0123456789"
+    holder: STAGEPASS TEST
   admin-emails: Boss@Stagepass.test
