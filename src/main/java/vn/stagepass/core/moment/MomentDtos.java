@@ -23,13 +23,16 @@ public final class MomentDtos {
             String venue, String city, String country, Double lat, Double lng,
             String zone, String seat, String gate, Palette palette, String lightstick,
             String mood, String diary, List<Song> setlist, List<MediaDto> media, List<String> keepsakes,
-            Visibility visibility) {
+            Visibility visibility, Boolean hidden, String hiddenReason) {
 
+        /** hidden / hiddenReason chỉ có mặt khi admin đã ẩn kỷ niệm (người xem lúc đó luôn là chủ). */
         public static MomentDto of(Moment m, List<MediaDto> media) {
+            boolean hidden = m.getHiddenAt() != null;
             return new MomentDto(m.getId(), m.getSlug(), m.getType(), m.getArtist(), m.getTitle(), m.getDate(),
                     m.getVenue(), m.getCity(), m.getCountry(), m.getLat(), m.getLng(),
                     m.getZone(), m.getSeat(), m.getGate(), m.getPalette(), m.getLightstick(),
-                    m.getMood(), m.getDiary(), m.getSetlist(), media, m.getKeepsakes(), m.getVisibility());
+                    m.getMood(), m.getDiary(), m.getSetlist(), media, m.getKeepsakes(), m.getVisibility(),
+                    hidden ? Boolean.TRUE : null, hidden ? m.getHiddenReason() : null);
         }
     }
 

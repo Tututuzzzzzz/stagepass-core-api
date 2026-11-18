@@ -47,6 +47,10 @@ public class TopupOrder {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    /** Số tiền ngân hàng báo đã nhận; khác vnd nghĩa là lệch, chờ admin xử lý. */
+    @Column(name = "received_vnd")
+    private Integer receivedVnd;
+
     protected TopupOrder() {}
 
     public TopupOrder(String code, UUID userId, Catalog.XuPack pack, Instant now, Instant expiresAt) {
@@ -77,4 +81,8 @@ public class TopupOrder {
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getPaidAt() { return paidAt; }
     public void setPaidAt(Instant paidAt) { this.paidAt = paidAt; }
+    public Integer getReceivedVnd() { return receivedVnd; }
+    public void setReceivedVnd(Integer receivedVnd) { this.receivedVnd = receivedVnd; }
+    /** Đã nhận tiền nhưng sai số tiền và chưa được cộng Xu. */
+    public boolean isMismatch() { return status != Status.PAID && receivedVnd != null && receivedVnd != vnd; }
 }

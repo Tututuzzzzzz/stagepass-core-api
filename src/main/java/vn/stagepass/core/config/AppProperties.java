@@ -12,7 +12,8 @@ public record AppProperties(
         String storageDir,
         String webhookSecret,
         boolean simulatePayments,
-        List<String> allowedOrigins) {
+        List<String> allowedOrigins,
+        List<String> adminEmails) {
 
     public AppProperties {
         if (jwtSecret == null || jwtSecret.length() < 32) {
@@ -20,5 +21,7 @@ public record AppProperties(
         }
         if (tokenTtl == null) tokenTtl = Duration.ofDays(7);
         if (allowedOrigins == null) allowedOrigins = List.of();
+        adminEmails = adminEmails == null ? List.of()
+                : adminEmails.stream().map(e -> e.trim().toLowerCase(java.util.Locale.ROOT)).filter(e -> !e.isEmpty()).toList();
     }
 }

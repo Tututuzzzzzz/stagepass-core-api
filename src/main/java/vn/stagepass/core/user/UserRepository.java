@@ -18,6 +18,13 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByUsername(String username);
 
+    /** Vai trò hiện tại của tài khoản còn hoạt động (rỗng nếu đã bị khóa / xóa). Đọc mỗi request để khóa có hiệu lực ngay. */
+    @Query("select u.role from User u where u.id = ?1 and u.status = vn.stagepass.core.user.User.Status.ACTIVE")
+    Optional<User.Role> activeRole(UUID id);
+
+    @Query("select u from User u where lower(u.email) in ?1 and u.role <> vn.stagepass.core.user.User.Role.ADMIN")
+    java.util.List<User> findToPromote(java.util.Collection<String> emails);
+
     @Query("select count(u) > 0 from User u where lower(u.email) = lower(?1)")
     boolean existsByEmailIgnoreCase(String email);
 }

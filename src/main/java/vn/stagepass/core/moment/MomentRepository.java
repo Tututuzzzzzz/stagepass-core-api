@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 public interface MomentRepository extends JpaRepository<Moment, UUID> {
     List<Moment> findByOwnerIdOrderByDateDesc(UUID ownerId);
 
-    List<Moment> findByOwnerIdAndVisibilityOrderByDateDesc(UUID ownerId, Visibility visibility);
+    List<Moment> findByOwnerIdAndVisibilityAndHiddenAtIsNullOrderByDateDesc(UUID ownerId, Visibility visibility);
 
     Optional<Moment> findByOwnerIdAndSlug(UUID ownerId, String slug);
 

@@ -72,6 +72,13 @@ public class Moment {
     @Column(nullable = false)
     private Visibility visibility = Visibility.PRIVATE;
 
+    /** Admin ẩn do vi phạm: chỉ chủ còn thấy. */
+    @Column(name = "hidden_at")
+    private Instant hiddenAt;
+
+    @Column(name = "hidden_reason")
+    private String hiddenReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -92,6 +99,10 @@ public class Moment {
     }
 
     public UUID getId() { return id; }
+    public Instant getHiddenAt() { return hiddenAt; }
+    public String getHiddenReason() { return hiddenReason; }
+    public void hide(String reason) { this.hiddenAt = Instant.now(); this.hiddenReason = reason; }
+    public void unhide() { this.hiddenAt = null; this.hiddenReason = null; }
     public UUID getOwnerId() { return ownerId; }
     public String getSlug() { return slug; }
     public MomentType getType() { return type; }

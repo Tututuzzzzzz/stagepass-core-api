@@ -51,19 +51,19 @@ public class MomentService {
         boolean owner = u.getId().equals(viewerId);
         List<Moment> list = owner
                 ? moments.findByOwnerIdOrderByDateDesc(u.getId())
-                : moments.findByOwnerIdAndVisibilityOrderByDateDesc(u.getId(), Visibility.PUBLIC);
+                : moments.findByOwnerIdAndVisibilityAndHiddenAtIsNullOrderByDateDesc(u.getId(), Visibility.PUBLIC);
         return new ProfileDto(u.getUsername(), u.getDisplayName(), u.getBio(), avatarUrl(u), owner, withMedia(list));
     }
 
     /**
-     * Một kỷ niệm theo đường link. Riêng tư: chỉ chủ xem được. Ai có link / công khai: ai cũng xem được.
+     * Một kỷ niệm theo đường link. Riêng tư hoặc bị admin ẩn: chỉ chủ xem được. Ai có link / công khai: ai cũng xem được.
      * Không có quyền thì trả 404 (không để lộ là kỷ niệm có tồn tại).
      */
     @Transactional(readOnly = true)
     public MomentDto get(String username, String slug, UUID viewerId) {
         User u = visibleUser(username, viewerId);
         Moment m = moments.findByOwnerIdAndSlug(u.getId(), slug)
-                .filter(x -> x.getVisibility() != Visibility.PRIVATE || u.getId().equals(viewerId))
+                .filter(x -> u.getId().equals(viewerId) || (x.getVisibility() != Visibility.PRIVATE && x.getHiddenAt() == null))
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỷ niệm"));
         return withMedia(List.of(m)).get(0);
     }

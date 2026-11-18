@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.stagepass.core.common.ApiException;
+import vn.stagepass.core.config.AppProperties;
 import vn.stagepass.core.media.MediaRepository;
 import vn.stagepass.core.media.MediaService;
 import vn.stagepass.core.wallet.WalletService;
@@ -23,17 +24,19 @@ public class UserService {
     private final MediaRepository mediaRepo;
     private final MediaService media;
     private final LoginThrottle throttle;
+    private final AppProperties props;
     /** Băm giả để so sánh khi email không tồn tại — thời gian phản hồi như nhau, không lộ email nào đã đăng ký. */
     private final String dummyHash;
 
     public UserService(UserRepository users, PasswordEncoder encoder, WalletService wallet,
-                       MediaRepository mediaRepo, MediaService media, LoginThrottle throttle) {
+                       MediaRepository mediaRepo, MediaService media, LoginThrottle throttle, AppProperties props) {
         this.users = users;
         this.encoder = encoder;
         this.wallet = wallet;
         this.mediaRepo = mediaRepo;
         this.media = media;
         this.throttle = throttle;
+        this.props = props;
         this.dummyHash = encoder.encode("stagepass-dummy-password-1");
     }
 
@@ -58,12 +61,14 @@ public class UserService {
         if (users.existsByEmailIgnoreCase(email)) throw ApiException.conflict("email_taken", "Email này đã được dùng để đăng ký");
         if (users.existsByUsername(username)) throw ApiException.conflict("username_taken", "Tên người dùng này đã có người dùng");
 
-        User u = users.save(new User(email, encoder.encode(r.password()), username, name));
+        User u = new User(email, encoder.encode(r.password()), username, name);
+        promoteIfListed(u);
+        users.save(u);
         wallet.grantWelcome(u.getId());
         return u;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public User login(String email, String password) {
         throttle.check(email);
         User u = email == null ? null : users.findByEmailIgnoreCase(email.trim()).orElse(null);
@@ -74,7 +79,15 @@ public class UserService {
         }
         if (u.getStatus() == User.Status.BANNED) throw ApiException.forbidden("Tài khoản này đã bị khóa");
         throttle.success(email);
+        promoteIfListed(u);
         return u;
+    }
+
+    /** Email nằm trong stagepass.admin-emails được cấp quyền quản trị (không bao giờ tự hạ quyền). */
+    private void promoteIfListed(User u) {
+        if (u.getRole() != User.Role.ADMIN && props.adminEmails().contains(u.getEmail().toLowerCase(Locale.ROOT))) {
+            u.setRole(User.Role.ADMIN);
+        }
     }
 
     @Transactional(readOnly = true)

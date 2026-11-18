@@ -98,26 +98,54 @@ public class WalletService {
      * Ngân hàng / cổng thanh toán báo đã nhận tiền cho mã nạp. Idempotent: cùng một mã gọi bao nhiêu lần
      * cũng chỉ cộng Xu một lần (khóa dòng đơn + ref duy nhất trong sổ).
      * Tiền về sau khi mã hết hạn hoặc bị hủy vẫn được cộng — người dùng đã chuyển khoản thật.
+     * Sai số tiền: ghi lại số tiền thực nhận (không hoàn tác khi báo lỗi) để admin đối soát rồi xác nhận tay.
      */
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public OrderDto confirmPayment(String code, int amountVnd) {
         TopupOrder o = topups.findForUpdate(code).orElseThrow(() -> ApiException.notFound("Không tìm thấy lệnh nạp"));
         if (o.getStatus() == TopupOrder.Status.PAID) return OrderDto.of(o);
+        o.setReceivedVnd(amountVnd);
         if (amountVnd != o.getVnd()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "amount_mismatch",
                     "Số tiền nhận được (" + amountVnd + "đ) khác số tiền của lệnh nạp (" + o.getVnd() + "đ), cần kiểm tra tay");
         }
-        Instant now = Instant.now();
+        credit(o, "qua VietQR");
+        return OrderDto.of(o);
+    }
+
+    /**
+     * Admin xác nhận tay một lệnh nạp (sau khi kiểm tra sao kê ngân hàng): cộng đúng số Xu của gói.
+     * Dùng chung ref với webhook nên không thể cộng hai lần.
+     */
+    @Transactional
+    public TopupOrder approveManually(String code) {
+        TopupOrder o = topups.findForUpdate(code).orElseThrow(() -> ApiException.notFound("Không tìm thấy lệnh nạp"));
+        if (o.getStatus() == TopupOrder.Status.PAID) throw ApiException.conflict("already_paid", "Lệnh nạp này đã được cộng Xu");
+        credit(o, "(admin xác nhận)");
+        return o;
+    }
+
+    /** Admin cộng / trừ Xu kèm lý do. Không trừ quá số dư hiện có. */
+    @Transactional
+    public int adjust(UUID userId, int amount, String note) {
+        users.findForUpdate(userId).orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        int balance = ledger.balance(userId);
+        if (balance + amount < 0) throw ApiException.badRequest("insufficient_xu", "Người dùng chỉ còn " + balance + " Xu");
+        ledger.save(new LedgerEntry(userId, LedgerEntry.Kind.ADJUST, amount, note, "ADJ-" + UUID.randomUUID()));
+        return balance + amount;
+    }
+
+    private void credit(TopupOrder o, String via) {
         o.setStatus(TopupOrder.Status.PAID);
-        o.setPaidAt(now);
+        o.setPaidAt(Instant.now());
+        String code = o.getCode();
         if (!ledger.existsByRef(code)) {
             ledger.save(new LedgerEntry(o.getUserId(), LedgerEntry.Kind.TOPUP, o.getXu(),
-                    "Nạp " + String.format(Locale.forLanguageTag("vi-VN"), "%,d", o.getVnd()).replace(',', '.') + "đ qua VietQR", code));
+                    "Nạp " + String.format(Locale.forLanguageTag("vi-VN"), "%,d", o.getVnd()).replace(',', '.') + "đ " + via, code));
             if (o.getBonus() > 0) {
                 ledger.save(new LedgerEntry(o.getUserId(), LedgerEntry.Kind.BONUS, o.getBonus(), "Thưởng gói nạp", code + "-BONUS"));
             }
         }
-        return OrderDto.of(o);
     }
 
     /** Giả lập ngân hàng báo có cho đơn của chính mình (chỉ dùng khi phát triển). */

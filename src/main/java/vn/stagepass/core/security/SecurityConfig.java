@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
@@ -30,10 +31,14 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import vn.stagepass.core.config.AppProperties;
+import vn.stagepass.core.user.UserRepository;
 
 @Configuration
 public class SecurityConfig {
+    private static final String ROLE_ATTR = "stagepass.role";
 
     @Bean
     SecretKey jwtKey(AppProperties props) {
@@ -60,7 +65,7 @@ public class SecurityConfig {
      * (thay vì trả 401), để các trang công khai vẫn xem được khi cookie cũ còn sót lại.
      */
     @Bean
-    BearerTokenResolver bearerTokenResolver(JwtDecoder decoder) {
+    BearerTokenResolver bearerTokenResolver(JwtDecoder decoder, UserRepository users) {
         DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
         return (HttpServletRequest req) -> {
             String token = header.resolve(req);
@@ -71,19 +76,30 @@ public class SecurityConfig {
             }
             if (token == null) return null;
             try {
-                decoder.decode(token);
+                // Tài khoản bị khóa / đã xóa: coi như chưa đăng nhập ngay lập tức, không chờ token hết hạn.
+                var role = users.activeRole(UUID.fromString(decoder.decode(token).getSubject()));
+                if (role.isEmpty()) return null;
+                req.setAttribute(ROLE_ATTR, role.get());
                 return token;
-            } catch (JwtException e) {
+            } catch (JwtException | IllegalArgumentException e) {
                 return null;
             }
         };
     }
 
+    /**
+     * Quyền lấy từ cơ sở dữ liệu (resolver đã đọc sẵn cho request này), không tin vai trò ghi trong token:
+     * thu hồi quyền admin có hiệu lực ngay.
+     */
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, AppProperties props) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, AppProperties props, UserRepository users) throws Exception {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(
-                jwt -> List.of(new SimpleGrantedAuthority("ROLE_" + jwt.getClaimAsString("role"))));
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            var attrs = RequestContextHolder.getRequestAttributes();
+            Object role = attrs == null ? null : attrs.getAttribute(ROLE_ATTR, RequestAttributes.SCOPE_REQUEST);
+            if (role == null) role = users.activeRole(UUID.fromString(jwt.getSubject())).orElse(null);
+            return role == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        });
 
         http.csrf(c -> c.disable())
                 .cors(c -> c.configurationSource(cors(props)))

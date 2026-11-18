@@ -15,7 +15,8 @@ import org.hibernate.annotations.Immutable;
 @Immutable
 @Table(name = "wallet_ledger")
 public class LedgerEntry {
-    public enum Kind { TOPUP, BONUS, SPEND }
+    /** ADJUST: admin điều chỉnh tay (bồi hoàn, thu hồi), luôn kèm ghi chú. */
+    public enum Kind { TOPUP, BONUS, SPEND, ADJUST }
 
     @Id
     private UUID id;

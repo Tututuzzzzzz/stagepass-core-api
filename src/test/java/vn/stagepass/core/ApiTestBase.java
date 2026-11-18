@@ -46,9 +46,14 @@ public abstract class ApiTestBase {
     protected record Session(String username, Cookie cookie, JsonNode user) {}
 
     protected Session register() throws Exception {
+        return register(null);
+    }
+
+    /** email null: tạo email ngẫu nhiên theo tên người dùng. */
+    protected Session register(String email) throws Exception {
         String u = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String body = json.writeValueAsString(java.util.Map.of(
-                "email", u + "@gmail.com", "password", "matkhau123", "username", u, "name", "Hoàng Tú"));
+                "email", email != null ? email : u + "@gmail.com", "password", "matkhau123", "username", u, "name", "Hoàng Tú"));
         MvcResult r = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn();
         return new Session(u, r.getResponse().getCookie("sp_session"), json.readTree(r.getResponse().getContentAsString()).get("user"));

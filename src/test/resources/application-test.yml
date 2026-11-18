@@ -14,3 +14,4 @@ stagepass:
   storage-dir: ${java.io.tmpdir}/stagepass-test-media
   webhook-secret: test-webhook-secret
   simulate-payments: true
+  admin-emails: Boss@Stagepass.test

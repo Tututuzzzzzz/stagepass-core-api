@@ -41,7 +41,8 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | `STORAGE_DIR` | `./data/media` | Nơi lưu ảnh/video (sẽ thay bằng Cloudflare R2) |
 | `WEBHOOK_SECRET` | khóa dev | Khóa cổng thanh toán gửi kèm header `X-Webhook-Secret` |
 | `SIMULATE_PAYMENTS` | `true` | Bật nút "giả lập đã chuyển khoản". **Tắt khi chạy thật** |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | Web-app được gọi API trực tiếp |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3100` | Địa chỉ web-app và trang quản trị (stagepass-admin-web). Khi chạy thật phải gồm cả hai tên miền |
+| `ADMIN_EMAILS` | (trống) | Email được cấp quyền quản trị, phân cách bằng dấu phẩy. Áp dụng khi khởi động, đăng ký và đăng nhập |
 
 ## API (tiền tố `/api/v1`)
 
@@ -63,7 +64,25 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | POST | `/wallet/topups`, `/wallet/topups/{code}/cancel` | |
 | POST | `/wallet/topups/{code}/simulate-paid` | Chỉ khi `SIMULATE_PAYMENTS=true` |
 | POST | `/vip/purchase` | `planId`: `vip30` / `vip90` / `vip365` |
-| POST | `/payments/webhook` | `{code, amount}` + header `X-Webhook-Secret` |
+| POST | `/payments/webhook` | `{code, amount}` + header `X-Webhook-Secret`. Sai số tiền → 422, số tiền thực nhận được lưu lại để admin đối soát |
+| POST | `/reports` | `{momentId, reason, note}`; `reason`: `copyright` / `nsfw` / `spam` / `privacy` / `other` |
+
+### Quản trị (`/api/v1/admin`, chỉ tài khoản quản trị)
+
+Vai trò và trạng thái khóa được đọc từ cơ sở dữ liệu ở mỗi request, nên khóa tài khoản hay thu hồi quyền có hiệu lực ngay. Mọi thao tác ghi vào bảng `admin_audit`.
+
+| | Đường dẫn | Ghi chú |
+| --- | --- | --- |
+| GET | `/stats` | Số người dùng, VIP, doanh thu, báo cáo chờ, nạp lệch tiền… |
+| GET | `/users?q=&status=active\|banned&page=` | Kèm dung lượng, số kỷ niệm, số dư Xu |
+| POST | `/users/{id}/ban` `{reason}`, `/users/{id}/unban` | Không khóa được chính mình hay admin khác |
+| POST | `/users/{id}/xu` `{amount, note}` | Cộng / trừ Xu (dòng `adjust` trong sổ), không làm âm số dư |
+| GET | `/reports?status=pending\|done` | |
+| POST | `/reports/{id}/resolve` `{action: remove\|dismiss}`, `/reports/{id}/reopen` | `remove` ẩn kỷ niệm (chỉ chủ còn thấy) |
+| GET | `/topups?status=all\|mismatch\|pending\|paid&q=` | |
+| POST | `/topups/{code}/approve` | Xác nhận tay sau khi kiểm tra sao kê; không cộng trùng |
+| GET / DELETE | `/media?kind=`, `/media/{id}` `{reason}` | Xem và xóa tệp vi phạm |
+| GET | `/audit?limit=` | Nhật ký thao tác |
 
 Lỗi luôn có dạng `{ "error": "mã", "message": "câu tiếng Việt", "fields": {...} }`.
 

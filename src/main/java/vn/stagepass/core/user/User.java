@@ -47,6 +47,9 @@ public class User {
     @Column(nullable = false)
     private Status status = Status.ACTIVE;
 
+    @Column(name = "banned_reason")
+    private String bannedReason;
+
     @Column(name = "vip_until")
     private Instant vipUntil;
 
@@ -96,6 +99,8 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
+    public String getBannedReason() { return bannedReason; }
+    public void setBannedReason(String bannedReason) { this.bannedReason = bannedReason; }
     public Instant getVipUntil() { return vipUntil; }
     public void setVipUntil(Instant vipUntil) { this.vipUntil = vipUntil; }
     public Prefs getPrefs() { return prefs; }
