@@ -1,0 +1,125 @@
+# Chạy toàn bộ Stagepass trên một máy chủ: Caddy (HTTPS) → web-app / trang quản trị / API → PostgreSQL.
+# Yêu cầu: ba repo nằm cạnh nhau (stagepass-core-api, stagepass-web-app, stagepass-admin-web).
+#   cd stagepass-core-api/deploy && cp .env.example .env   # điền giá trị thật
+#   docker compose up -d --build
+# Xem deploy/README.md.
+
+name: stagepass
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stagepass
+      POSTGRES_USER: stagepass
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Đặt DB_PASSWORD trong deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stagepass -d stagepass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/stagepass
+      DB_USER: stagepass
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Đặt JWT_SECRET (openssl rand -base64 48)}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Đặt WEBHOOK_SECRET}
+      COOKIE_SECURE: "true"
+      WEB_URL: https://${WEB_DOMAIN:?Đặt WEB_DOMAIN}
+      ALLOWED_ORIGINS: https://${WEB_DOMAIN},https://${ADMIN_DOMAIN:?Đặt ADMIN_DOMAIN}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MAIL_HOST: ${MAIL_HOST:?Đặt MAIL_HOST (SMTP gửi email đặt lại mật khẩu)}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      BANK_NAME: ${BANK_NAME:-}
+      BANK_BIN: ${BANK_BIN:-}
+      BANK_ACCOUNT: ${BANK_ACCOUNT:-}
+      BANK_HOLDER: ${BANK_HOLDER:-}
+      JAVA_OPTS: ${API_JAVA_OPTS:--Xmx512m -XX:+ExitOnOutOfMemoryError}
+    volumes:
+      - media:/data/media
+
+  web:
+    build:
+      context: ../../stagepass-web-app
+      args:
+        API_URL: http://api:8090
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:8090
+
+  admin:
+    build:
+      context: ../../stagepass-admin-web
+      args:
+        API_URL: http://api:8090
+        NEXT_PUBLIC_WEB_URL: https://${WEB_DOMAIN}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:8090
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web, admin, api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Sao lưu database mỗi ngày (định dạng pg_dump -Fc), giữ 14 ngày, trong volume "backups".
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: stagepass
+      PGDATABASE: stagepass
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          f=/backups/stagepass-$$(date +%F_%H%M).dump
+          pg_dump -Fc -f "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "Đã sao lưu $$f"
+          find /backups -name 'stagepass-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+
+volumes:
+  pgdata:
+  media:
+  backups:
+  caddy_data:
+  caddy_config:

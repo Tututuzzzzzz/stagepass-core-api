@@ -1,0 +1,29 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho hai tên miền.
+# /api/* đi thẳng tới backend (tải video lớn không phải đi qua Next.js); phần còn lại tới web-app / trang quản trị.
+
+{$WEB_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	handle /api/* {
+		reverse_proxy api:8090
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	# "route" giữ đúng thứ tự viết: kiểm tra IP TRƯỚC rồi mới chuyển tiếp.
+	# (Không dùng respond + handle riêng lẻ: Caddy tự sắp handle lên trước respond, việc chặn IP sẽ không có tác dụng.)
+	# Chỉ cho các IP / dải IP trong ADMIN_ALLOWED_IPS vào (mặc định: mọi IP — nên giới hạn lại).
+	@blocked not remote_ip {$ADMIN_ALLOWED_IPS}
+	route {
+		respond @blocked "Forbidden" 403
+		reverse_proxy /api/* api:8090
+		reverse_proxy admin:3001
+	}
+}

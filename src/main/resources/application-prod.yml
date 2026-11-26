@@ -1,0 +1,20 @@
+# Chạy thật: SPRING_PROFILES_ACTIVE=prod. ProductionGuard kiểm tra các biến bắt buộc khi khởi động.
+
+server:
+  # Chạy sau reverse proxy (Caddy / Nginx): tin header X-Forwarded-* để biết request gốc là HTTPS
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+stagepass:
+  cookie-secure: ${COOKIE_SECURE:true}
+  # Không có giá trị mặc định localhost: bắt buộc khai báo tên miền thật
+  allowed-origins: ${ALLOWED_ORIGINS:}
+
+management:
+  endpoint:
+    health:
+      show-details: never

@@ -7,3 +7,7 @@ data/
 *.iml
 .vscode/
 .DS_Store
+
+# bí mật khi triển khai
+deploy/.env
+!.env.example

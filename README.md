@@ -29,6 +29,14 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
    mvn test
    ```
 
+## Triển khai
+
+- `Dockerfile`: image chạy profile `prod`, ảnh / video lưu ở volume `/data/media`.
+- `deploy/`: docker-compose cho cả hệ thống (Caddy HTTPS, web-app, trang quản trị, API, PostgreSQL 17, sao lưu hằng ngày). Xem [deploy/README.md](deploy/README.md).
+- Profile `prod` (`SPRING_PROFILES_ACTIVE=prod`) bật `ProductionGuard`: backend **không khởi động** nếu còn khóa / mật khẩu mặc định
+  (`JWT_SECRET`, `WEBHOOK_SECRET`, `DB_PASSWORD`), `COOKIE_SECURE` tắt, `WEB_URL` / `ALLOWED_ORIGINS` không phải HTTPS hoặc chưa có `MAIL_HOST`.
+- CI (GitHub Actions): chạy test với PostgreSQL 17 và build image mỗi lần push.
+
 ## Biến môi trường
 
 | Biến | Mặc định | Ghi chú |
@@ -43,14 +51,21 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | `BANK_NAME` / `BANK_BIN` / `BANK_ACCOUNT` / `BANK_HOLDER` | (trống) | Tài khoản nhận tiền nạp Xu, vd. `MB Bank` / `970422` / số tài khoản / tên chủ tài khoản (viết hoa không dấu). `BANK_BIN` là mã ngân hàng 6 số theo NAPAS, dùng để tạo mã VietQR. Chưa đặt đủ 4 biến thì nạp Xu tạm đóng |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3100` | Địa chỉ web-app và trang quản trị (stagepass-admin-web). Khi chạy thật phải gồm cả hai tên miền |
 | `ADMIN_EMAILS` | (trống) | Email được cấp quyền quản trị, phân cách bằng dấu phẩy. Áp dụng khi khởi động, đăng ký và đăng nhập |
+| `WEB_URL` | `http://localhost:3000` | Địa chỉ web-app, dùng để tạo link đặt lại mật khẩu trong email |
+| `GOOGLE_CLIENT_ID` | (trống) | OAuth Client ID loại "Web application" trên Google Cloud Console (Authorized JavaScript origins: địa chỉ web-app). Để trống thì tắt đăng nhập bằng Google |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | (trống) / `587` | SMTP gửi email đặt lại mật khẩu (STARTTLS). **Bắt buộc khi chạy thật**: chưa đặt `MAIL_HOST` thì nội dung email chỉ được ghi vào log |
 
 ## API (tiền tố `/api/v1`)
 
 | | Đường dẫn | Ghi chú |
 | --- | --- | --- |
 | POST | `/auth/register`, `/auth/login`, `/auth/logout` | Đặt / xóa cookie `sp_session` |
+| GET | `/auth/config` | `googleClientId` (null nếu chưa bật Google) |
+| POST | `/auth/google` | `credential`: ID token từ Google Identity Services. Gắn vào tài khoản cùng email, hoặc tạo tài khoản mới chưa có mật khẩu |
+| POST | `/auth/forgot-password` | `email`. Luôn trả 204; gửi link hiệu lực 30 phút, tối đa 3 lần / giờ / tài khoản |
+| POST | `/auth/reset-password` | `token`, `password`. Đăng xuất mọi phiên cũ rồi đăng nhập luôn |
 | GET / PATCH / DELETE | `/me` | Tài khoản của tôi; xóa cần `confirmUsername` |
-| POST | `/me/password` | `oldPassword`, `newPassword` |
+| POST | `/me/password` | `oldPassword` (bỏ trống nếu tài khoản Google chưa có mật khẩu), `newPassword`. Đăng xuất các thiết bị khác, trả phiên mới |
 | POST / DELETE | `/me/avatar` | multipart `file` |
 | GET | `/me/usage` | Dung lượng đã dùng / hạn mức |
 | GET | `/usernames/{u}/available` | |

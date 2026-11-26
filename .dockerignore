@@ -1,0 +1,9 @@
+target
+data
+.git
+.claude
+.idea
+*.log
+deploy
+Dockerfile
+.dockerignore
