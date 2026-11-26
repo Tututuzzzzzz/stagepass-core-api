@@ -78,6 +78,11 @@ public class SecurityConfig {
             try {
                 // Tài khoản bị khóa / đã xóa, hoặc phiên cấp trước lần đổi mật khẩu: coi như chưa đăng nhập ngay.
                 var jwt = decoder.decode(token);
+                // Mã tải lên chỉ có hiệu lực với đúng một việc: POST /api/v1/media
+                if (TokenService.UPLOAD_SCOPE.equals(jwt.getClaimAsString("scope"))
+                        && !("POST".equals(req.getMethod()) && "/api/v1/media".equals(req.getRequestURI()))) {
+                    return null;
+                }
                 var role = users.sessionRole(UUID.fromString(jwt.getSubject()), issuedAt(jwt));
                 if (role.isEmpty()) return null;
                 req.setAttribute(ROLE_ATTR, role.get());

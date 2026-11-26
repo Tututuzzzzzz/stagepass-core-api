@@ -45,7 +45,7 @@ public class MediaService {
 
     public record MediaDto(UUID id, String kind, String caption, String aspect, String time, String url, String thumbUrl, long size) {
         public static MediaDto of(Media m) {
-            String base = "/api/v1/media/" + m.getId();
+            String base = MediaLinks.of(m.getId());
             return new MediaDto(m.getId(), m.getKind(), m.getCaption(), m.getAspect(), m.getTakenTime(),
                     base + "/file", m.getThumbKey() != null ? base + "/thumb" : base + "/file", m.getSizeBytes() + m.getThumbBytes());
         }

@@ -70,7 +70,7 @@ class AdminQueries {
             Instant vipUntil = instant(rs, "vip_until");
             UUID avatar = rs.getObject("avatar_media_id", UUID.class);
             return new UserRow(rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("display_name"),
-                    rs.getString("email"), avatar == null ? null : "/api/v1/media/" + avatar + "/file",
+                    rs.getString("email"), avatar == null ? null : vn.stagepass.core.media.MediaLinks.file(avatar),
                     lower(rs.getString("role")), lower(rs.getString("status")), rs.getString("banned_reason"),
                     vipUntil != null && vipUntil.isAfter(Instant.now()), vipUntil,
                     rs.getLong("moments"), rs.getLong("storage"), rs.getLong("balance"), instant(rs, "created_at"));
@@ -145,7 +145,7 @@ class AdminQueries {
                   from media x
                   join users u on u.id = x.owner_id
                   left join moments m on m.id = x.moment_id""" + where + " order by x.created_at desc limit :size offset :off", p, (rs, i) -> {
-            String base = "/api/v1/media/" + rs.getObject("id", UUID.class);
+            String base = vn.stagepass.core.media.MediaLinks.of(rs.getObject("id", UUID.class));
             String slug = rs.getString("slug");
             return new MediaRow(rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("kind"), rs.getLong("size"),
                     instant(rs, "created_at"), base + "/file", rs.getString("thumb_key") != null ? base + "/thumb" : base + "/file",

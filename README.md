@@ -32,7 +32,8 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 ## Triển khai
 
 - `Dockerfile`: image chạy profile `prod`, ảnh / video lưu ở volume `/data/media`.
-- `deploy/`: docker-compose cho cả hệ thống (Caddy HTTPS, web-app, trang quản trị, API, PostgreSQL 17, sao lưu hằng ngày). Xem [deploy/README.md](deploy/README.md).
+- **Render + Vercel**: `render.yaml` (backend + PostgreSQL 17 + ổ đĩa), hướng dẫn từng bước ở [deploy/RENDER_VERCEL.md](deploy/RENDER_VERCEL.md).
+- `deploy/`: docker-compose cho cả hệ thống trên một VPS (Caddy HTTPS, web-app, trang quản trị, API, PostgreSQL 17, sao lưu hằng ngày). Xem [deploy/README.md](deploy/README.md).
 - Profile `prod` (`SPRING_PROFILES_ACTIVE=prod`) bật `ProductionGuard`: backend **không khởi động** nếu còn khóa / mật khẩu mặc định
   (`JWT_SECRET`, `WEBHOOK_SECRET`, `DB_PASSWORD`), `COOKIE_SECURE` tắt, `WEB_URL` / `ALLOWED_ORIGINS` không phải HTTPS hoặc chưa có `MAIL_HOST`.
 - CI (GitHub Actions): chạy test với PostgreSQL 17 và build image mỗi lần push.
@@ -52,6 +53,8 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3100` | Địa chỉ web-app và trang quản trị (stagepass-admin-web). Khi chạy thật phải gồm cả hai tên miền |
 | `ADMIN_EMAILS` | (trống) | Email được cấp quyền quản trị, phân cách bằng dấu phẩy. Áp dụng khi khởi động, đăng ký và đăng nhập |
 | `WEB_URL` | `http://localhost:3000` | Địa chỉ web-app, dùng để tạo link đặt lại mật khẩu trong email |
+| `MEDIA_BASE_URL` | (trống; trên Render = `RENDER_EXTERNAL_URL`) | Địa chỉ công khai của API. Đặt khi web-app và API khác tên miền: đường dẫn ảnh / video và việc tải tệp lên đi thẳng tới API (`POST /media/upload-token` cấp mã 10 phút chỉ dùng để tải tệp) |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | `localhost` / `5432` / `stagepass` | Dùng khi không đặt `DB_URL` (Render cấp theo từng phần) |
 | `GOOGLE_CLIENT_ID` | (trống) | OAuth Client ID loại "Web application" trên Google Cloud Console (Authorized JavaScript origins: địa chỉ web-app). Để trống thì tắt đăng nhập bằng Google |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | (trống) / `587` | SMTP gửi email đặt lại mật khẩu (STARTTLS). **Bắt buộc khi chạy thật**: chưa đặt `MAIL_HOST` thì nội dung email chỉ được ghi vào log |
 

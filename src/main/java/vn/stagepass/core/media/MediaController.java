@@ -27,9 +27,11 @@ import vn.stagepass.core.security.CurrentUser;
 @RequestMapping("/api/v1/media")
 public class MediaController {
     private final MediaService media;
+    private final vn.stagepass.core.security.TokenService tokens;
 
-    public MediaController(MediaService media) {
+    public MediaController(MediaService media, vn.stagepass.core.security.TokenService tokens) {
         this.media = media;
+        this.tokens = tokens;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -39,6 +41,19 @@ public class MediaController {
                            @RequestParam(required = false) String aspect,
                            @RequestParam(required = false) String time) {
         return media.upload(CurrentUser.require(), file, thumb, aspect, time);
+    }
+
+    public record UploadToken(String token, String uploadUrl, java.time.Instant expiresAt) {}
+
+    /**
+     * Mã ngắn hạn để tải tệp thẳng lên API. uploadUrl null nghĩa là cứ tải qua web-app như bình thường
+     * (MEDIA_BASE_URL chưa đặt, vd. khi chạy trên máy).
+     */
+    @PostMapping("/upload-token")
+    public UploadToken uploadToken() {
+        java.util.UUID me = CurrentUser.require();
+        return new UploadToken(tokens.issueUpload(me), MediaLinks.uploadUrl(),
+                java.time.Instant.now().plus(vn.stagepass.core.security.TokenService.UPLOAD_TTL));
     }
 
     @DeleteMapping("/{id}")

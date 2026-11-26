@@ -97,7 +97,7 @@ public class UserService {
     public MeDto me(UUID id) {
         User u = active(id);
         return new MeDto(u.getId(), u.getEmail(), u.getUsername(), u.getDisplayName(), u.getBio(),
-                u.getAvatarMediaId() == null ? null : "/api/v1/media/" + u.getAvatarMediaId() + "/file",
+                u.getAvatarMediaId() == null ? null : vn.stagepass.core.media.MediaLinks.file(u.getAvatarMediaId()),
                 u.getRole().name().toLowerCase(Locale.ROOT), u.isVip(), u.getVipUntil(), Prefs.DEFAULT.merge(u.getPrefs()),
                 wallet.balance(u.getId()), u.getCreatedAt(), u.hasPassword(), u.getGoogleSub() != null);
     }

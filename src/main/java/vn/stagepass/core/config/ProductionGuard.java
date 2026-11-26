@@ -37,8 +37,9 @@ public class ProductionGuard {
     /** Danh sách vấn đề (rỗng nếu ổn). Tách riêng để kiểm thử. */
     static List<String> problems(AppProperties p, String dbPassword) {
         List<String> out = new ArrayList<>();
-        if (DEV_SECRETS.contains(p.jwtSecret()) || p.jwtSecret().length() < 48) {
-            out.add("JWT_SECRET: đặt chuỗi ngẫu nhiên riêng, ít nhất 48 ký tự (vd. openssl rand -base64 48)");
+        // 40 ký tự: đủ cho khóa 256 bit dạng base64 (Render "generateValue" sinh 44 ký tự)
+        if (DEV_SECRETS.contains(p.jwtSecret()) || p.jwtSecret().length() < 40) {
+            out.add("JWT_SECRET: đặt chuỗi ngẫu nhiên riêng, ít nhất 40 ký tự (vd. openssl rand -base64 48)");
         }
         if (p.webhookSecret() == null || DEV_SECRETS.contains(p.webhookSecret()) || p.webhookSecret().length() < 24) {
             out.add("WEBHOOK_SECRET: đặt chuỗi ngẫu nhiên riêng, ít nhất 24 ký tự");
@@ -50,6 +51,9 @@ public class ProductionGuard {
         if (!p.webUrl().startsWith("https://")) out.add("WEB_URL: địa chỉ web-app chạy HTTPS (vd. https://stagepass.vn)");
         if (p.allowedOrigins().isEmpty() || p.allowedOrigins().stream().anyMatch(o -> !o.startsWith("https://"))) {
             out.add("ALLOWED_ORIGINS: chỉ gồm các tên miền HTTPS của web-app và trang quản trị, không có localhost");
+        }
+        if (!p.mediaBaseUrl().isEmpty() && !p.mediaBaseUrl().startsWith("https://")) {
+            out.add("MEDIA_BASE_URL: phải là địa chỉ HTTPS của API (hoặc để trống)");
         }
         if (!p.mail().configured()) out.add("MAIL_HOST (và MAIL_USERNAME / MAIL_PASSWORD / MAIL_FROM): cần SMTP để gửi email đặt lại mật khẩu");
         return out;

@@ -208,7 +208,7 @@ public class MomentService {
     }
 
     private static String avatarUrl(User u) {
-        return u.getAvatarMediaId() == null ? null : "/api/v1/media/" + u.getAvatarMediaId() + "/file";
+        return u.getAvatarMediaId() == null ? null : vn.stagepass.core.media.MediaLinks.file(u.getAvatarMediaId());
     }
 
     static boolean isMusicLink(String link) {

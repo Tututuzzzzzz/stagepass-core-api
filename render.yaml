@@ -1,0 +1,86 @@
+# Render Blueprint: backend (Docker) + PostgreSQL 17 + ổ đĩa lưu ảnh / video.
+# Render → New → Blueprint → chọn repo này. Các biến "sync: false" được hỏi khi tạo; xem deploy/RENDER_VERCEL.md.
+
+services:
+  - type: web
+    name: stagepass-core-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    # Gói Free không dùng được: ngủ khi không có truy cập (khởi động lại ~1 phút), chặn cổng SMTP, không gắn được ổ đĩa
+    plan: starter
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    # Ảnh / video người dùng. Có ổ đĩa thì chỉ chạy được 1 bản và mỗi lần deploy có vài giây gián đoạn.
+    disk:
+      name: media
+      mountPath: /data/media
+      sizeGB: 5
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JAVA_OPTS
+        value: -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError
+      - key: DB_HOST
+        fromDatabase:
+          name: stagepass-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: stagepass-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: stagepass-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: stagepass-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: stagepass-db
+          property: password
+      # Render tự sinh chuỗi ngẫu nhiên 256 bit
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # Địa chỉ web-app trên Vercel, vd. https://stagepass-web-app.vercel.app
+      - key: WEB_URL
+        sync: false
+      # Web-app và trang quản trị trên Vercel, cách nhau bằng dấu phẩy
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: BANK_NAME
+        sync: false
+      - key: BANK_BIN
+        sync: false
+      - key: BANK_ACCOUNT
+        sync: false
+      - key: BANK_HOLDER
+        sync: false
+
+databases:
+  - name: stagepass-db
+    databaseName: stagepass
+    user: stagepass
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: "17"

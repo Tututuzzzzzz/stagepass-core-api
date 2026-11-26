@@ -16,7 +16,8 @@ public record AppProperties(
         List<String> adminEmails,
         String webUrl,
         String googleClientId,
-        Mail mail) {
+        Mail mail,
+        String mediaBaseUrl) {
 
     /** Máy chủ SMTP gửi email (link đặt lại mật khẩu). Chưa có host thì link chỉ được ghi vào log (khi phát triển). */
     public record Mail(String host, Integer port, String username, String password, String from) {
@@ -45,6 +46,7 @@ public record AppProperties(
         if (webUrl == null || webUrl.isBlank()) webUrl = "http://localhost:3000";
         webUrl = webUrl.replaceAll("/+$", "");
         if (googleClientId != null && googleClientId.isBlank()) googleClientId = null;
+        mediaBaseUrl = mediaBaseUrl == null ? "" : mediaBaseUrl.trim().replaceAll("/+$", "");
         if (jwtSecret == null || jwtSecret.length() < 32) {
             throw new IllegalStateException("stagepass.jwt-secret phải dài ít nhất 32 ký tự");
         }

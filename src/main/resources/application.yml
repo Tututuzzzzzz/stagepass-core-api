@@ -2,7 +2,8 @@ spring:
   application:
     name: stagepass-core-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/stagepass}
+    # DB_URL đầy đủ, hoặc ghép từ DB_HOST / DB_PORT / DB_NAME (Render cấp thông tin database theo từng phần)
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:stagepass}}
     username: ${DB_USER:stagepass}
     password: ${DB_PASSWORD:stagepass_dev}
   jpa:
@@ -52,6 +53,10 @@ stagepass:
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:3100}
   # Địa chỉ web-app, dùng để tạo link trong email (đặt lại mật khẩu)
   web-url: ${WEB_URL:http://localhost:3000}
+  # Địa chỉ công khai của chính API (vd. https://stagepass-core-api.onrender.com). Đặt khi web-app và API ở hai tên miền khác
+  # nhau: đường dẫn ảnh / video và việc tải tệp lên sẽ đi thẳng tới API thay vì qua web-app. Để trống: đường dẫn tương đối.
+  # Trên Render tự lấy RENDER_EXTERNAL_URL (địa chỉ .onrender.com của service).
+  media-base-url: ${MEDIA_BASE_URL:${RENDER_EXTERNAL_URL:}}
   # OAuth Client ID (loại Web) trên Google Cloud Console. Để trống thì ẩn nút "Đăng nhập bằng Google".
   google-client-id: ${GOOGLE_CLIENT_ID:}
   # SMTP gửi email. Chưa đặt MAIL_HOST: link đặt lại mật khẩu chỉ ghi vào log (chỉ dùng khi phát triển).
