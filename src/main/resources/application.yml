@@ -50,5 +50,16 @@ stagepass:
     holder: ${BANK_HOLDER:}
   # Nguồn được phép gọi API: web-app (3000) và trang quản trị stagepass-admin-web (3001). Next.js chuyển tiếp nguyên header Origin nên vẫn cần khai báo.
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:3100}
+  # Địa chỉ web-app, dùng để tạo link trong email (đặt lại mật khẩu)
+  web-url: ${WEB_URL:http://localhost:3000}
+  # OAuth Client ID (loại Web) trên Google Cloud Console. Để trống thì ẩn nút "Đăng nhập bằng Google".
+  google-client-id: ${GOOGLE_CLIENT_ID:}
+  # SMTP gửi email. Chưa đặt MAIL_HOST: link đặt lại mật khẩu chỉ ghi vào log (chỉ dùng khi phát triển).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
   # Email được cấp quyền quản trị (phân cách bằng dấu phẩy). Áp dụng khi khởi động, đăng ký và đăng nhập.
   admin-emails: ${ADMIN_EMAILS:}

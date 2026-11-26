@@ -41,7 +41,8 @@ public class UserService {
     }
 
     public record MeDto(UUID id, String email, String username, String name, String bio, String avatarUrl,
-                        String role, boolean vip, Instant vipUntil, Prefs prefs, int balance, Instant createdAt) {}
+                        String role, boolean vip, Instant vipUntil, Prefs prefs, int balance, Instant createdAt,
+                        boolean hasPassword, boolean google) {}
 
     public record RegisterRequest(String email, String password, String username, String name) {}
 
@@ -72,7 +73,9 @@ public class UserService {
     public User login(String email, String password) {
         throttle.check(email);
         User u = email == null ? null : users.findByEmailIgnoreCase(email.trim()).orElse(null);
-        boolean ok = encoder.matches(password == null ? "" : password, u != null ? u.getPasswordHash() : dummyHash) && u != null;
+        // tài khoản chỉ có Google (chưa đặt mật khẩu) cũng so với băm giả: thời gian phản hồi như nhau
+        String hash = u != null && u.hasPassword() ? u.getPasswordHash() : dummyHash;
+        boolean ok = encoder.matches(password == null ? "" : password, hash) && u != null && u.hasPassword();
         if (!ok) {
             throttle.fail(email);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "bad_credentials", "Email hoặc mật khẩu không đúng");
@@ -96,7 +99,7 @@ public class UserService {
         return new MeDto(u.getId(), u.getEmail(), u.getUsername(), u.getDisplayName(), u.getBio(),
                 u.getAvatarMediaId() == null ? null : "/api/v1/media/" + u.getAvatarMediaId() + "/file",
                 u.getRole().name().toLowerCase(Locale.ROOT), u.isVip(), u.getVipUntil(), Prefs.DEFAULT.merge(u.getPrefs()),
-                wallet.balance(u.getId()), u.getCreatedAt());
+                wallet.balance(u.getId()), u.getCreatedAt(), u.hasPassword(), u.getGoogleSub() != null);
     }
 
     @Transactional
@@ -129,15 +132,64 @@ public class UserService {
         return me(id);
     }
 
+    /**
+     * Đổi mật khẩu (cần mật khẩu hiện tại) hoặc đặt mật khẩu lần đầu cho tài khoản tạo bằng Google.
+     * Mọi phiên đăng nhập khác bị đăng xuất; nơi gọi cấp lại phiên cho thiết bị hiện tại.
+     */
     @Transactional
-    public void changePassword(UUID id, String oldPw, String newPw) {
+    public User changePassword(UUID id, String oldPw, String newPw) {
         User u = active(id);
-        if (!encoder.matches(oldPw == null ? "" : oldPw, u.getPasswordHash())) {
+        if (u.hasPassword() && !encoder.matches(oldPw == null ? "" : oldPw, u.getPasswordHash())) {
             throw ApiException.badRequest("bad_password", "Mật khẩu hiện tại không đúng");
         }
         String pe = UserRules.passwordError(newPw);
         if (pe != null) throw ApiException.badRequest("bad_password", pe);
-        u.setPasswordHash(encoder.encode(newPw));
+        u.changeCredentials(encoder.encode(newPw));
+        return u;
+    }
+
+    /**
+     * Đăng nhập bằng Google (token đã được xác minh). Thứ tự: tài khoản đã gắn Google, rồi tài khoản cùng email
+     * (Google đã xác thực email nên gắn luôn), cuối cùng tạo tài khoản mới chưa có mật khẩu.
+     */
+    @Transactional
+    public User googleLogin(GoogleVerifier.GoogleUser g) {
+        User u = users.findByGoogleSub(g.sub()).orElse(null);
+        if (u == null) {
+            u = users.findByEmailIgnoreCase(g.email()).orElse(null);
+            if (u != null) {
+                if (u.getGoogleSub() != null) throw ApiException.conflict("google_conflict", "Email này đã gắn với một tài khoản Google khác");
+                u.setGoogleSub(g.sub());
+            }
+        }
+        if (u == null) {
+            String name = g.name() == null || g.name().isBlank() ? g.email().substring(0, g.email().indexOf('@')) : g.name().trim();
+            if (name.length() > 40) name = name.substring(0, 40).trim();
+            u = new User(g.email(), null, freeUsername(g.email()), name);
+            u.setGoogleSub(g.sub());
+            promoteIfListed(u);
+            users.save(u);
+            wallet.grantWelcome(u.getId());
+            return u;
+        }
+        if (u.getStatus() == User.Status.BANNED) throw ApiException.forbidden("Tài khoản này đã bị khóa");
+        promoteIfListed(u);
+        return u;
+    }
+
+    /** Tên người dùng còn trống, dựa theo phần trước @ của email (vd. "minh.anh" hoặc "minh.anh.4821"). */
+    private String freeUsername(String email) {
+        String base = email.substring(0, email.indexOf('@')).toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9._]", "").replaceAll("^[._]+|[._]+$", "");
+        if (base.length() > 18) base = base.substring(0, 18).replaceAll("[._]+$", "");
+        if (base.length() < 3) base = "fan" + base;
+        if (UserRules.usernameError(base) == null && !users.existsByUsername(base)) return base;
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        for (int i = 0; i < 50; i++) {
+            String c = base + "." + (1000 + r.nextInt(9000));
+            if (UserRules.usernameError(c) == null && !users.existsByUsername(c)) return c;
+        }
+        return "fan" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
     /** Xóa vĩnh viễn tài khoản cùng mọi kỷ niệm, ảnh, video, ví Xu. Cần gõ đúng tên người dùng để xác nhận. */

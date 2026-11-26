@@ -13,6 +13,7 @@ spring:
 stagepass:
   storage-dir: ${java.io.tmpdir}/stagepass-test-media
   webhook-secret: test-webhook-secret
+  google-client-id: test-client.apps.googleusercontent.com
   bank:
     name: Test Bank
     bin: "970422"

@@ -24,8 +24,16 @@ public class User {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    /** null: tài khoản tạo bằng Google, chưa đặt mật khẩu. */
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    @Column(name = "google_sub")
+    private String googleSub;
+
+    /** Lần đổi / đặt lại mật khẩu gần nhất; phiên cấp trước đó hết hiệu lực. */
+    @Column(name = "credentials_changed_at")
+    private Instant credentialsChangedAt;
 
     @Column(nullable = false)
     private String username;
@@ -87,6 +95,16 @@ public class User {
     public void setEmail(String email) { this.email = email; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public boolean hasPassword() { return passwordHash != null; }
+    public String getGoogleSub() { return googleSub; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
+    public Instant getCredentialsChangedAt() { return credentialsChangedAt; }
+
+    /** Đặt mật khẩu mới và đăng xuất mọi phiên cũ. */
+    public void changeCredentials(String newHash) {
+        this.passwordHash = newHash;
+        this.credentialsChangedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+    }
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
     public String getDisplayName() { return displayName; }

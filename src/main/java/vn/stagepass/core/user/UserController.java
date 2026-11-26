@@ -26,13 +26,27 @@ public class UserController {
     private final TokenService tokens;
     private final MediaService media;
 
-    public UserController(UserService users, TokenService tokens, MediaService media) {
+    private final PasswordResetService resets;
+    private final GoogleVerifier google;
+    private final vn.stagepass.core.config.AppProperties props;
+
+    public UserController(UserService users, TokenService tokens, MediaService media, PasswordResetService resets,
+                          GoogleVerifier google, vn.stagepass.core.config.AppProperties props) {
+        this.resets = resets;
+        this.google = google;
+        this.props = props;
         this.users = users;
         this.tokens = tokens;
         this.media = media;
     }
 
     public record LoginRequest(String email, String password) {}
+
+    public record ForgotRequest(String email) {}
+
+    public record ResetRequest(String token, String password) {}
+
+    public record GoogleRequest(String credential) {}
 
     public record PasswordRequest(String oldPassword, String newPassword) {}
 
@@ -52,6 +66,32 @@ public class UserController {
     @PostMapping("/api/v1/auth/login")
     public ResponseEntity<SessionDto> login(@RequestBody LoginRequest req) {
         return session(users.login(req.email(), req.password()), HttpStatus.OK);
+    }
+
+    /** Cấu hình công khai cho trang đăng nhập (vd. có bật Google không). */
+    @GetMapping("/api/v1/auth/config")
+    public Map<String, Object> config() {
+        Map<String, Object> m = new java.util.HashMap<>();
+        m.put("googleClientId", props.googleClientId());
+        return m;
+    }
+
+    @PostMapping("/api/v1/auth/google")
+    public ResponseEntity<SessionDto> google(@RequestBody GoogleRequest req) {
+        return session(users.googleLogin(google.verify(req.credential())), HttpStatus.OK);
+    }
+
+    /** Luôn trả 204 (không cho biết email có tồn tại hay không). */
+    @PostMapping("/api/v1/auth/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forgot(@RequestBody ForgotRequest req) {
+        resets.request(req.email());
+    }
+
+    /** Đặt mật khẩu mới bằng link trong email, rồi đăng nhập luôn trên thiết bị này. */
+    @PostMapping("/api/v1/auth/reset-password")
+    public ResponseEntity<SessionDto> reset(@RequestBody ResetRequest req) {
+        return session(resets.reset(req.token(), req.password()), HttpStatus.OK);
     }
 
     @PostMapping("/api/v1/auth/logout")
@@ -76,10 +116,10 @@ public class UserController {
         return users.update(CurrentUser.require(), req);
     }
 
+    /** Đổi mật khẩu: các thiết bị khác bị đăng xuất, thiết bị này nhận phiên mới. */
     @PostMapping("/api/v1/me/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void password(@RequestBody PasswordRequest req) {
-        users.changePassword(CurrentUser.require(), req.oldPassword(), req.newPassword());
+    public ResponseEntity<SessionDto> password(@RequestBody PasswordRequest req) {
+        return session(users.changePassword(CurrentUser.require(), req.oldPassword(), req.newPassword()), HttpStatus.OK);
     }
 
     @DeleteMapping("/api/v1/me")

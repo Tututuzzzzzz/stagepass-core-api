@@ -18,6 +18,17 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByUsername(String username);
 
+    Optional<User> findByGoogleSub(String googleSub);
+
+    /**
+     * Vai trò của phiên đăng nhập: tài khoản còn hoạt động và phiên được cấp sau lần đổi mật khẩu gần nhất.
+     * Rỗng nếu tài khoản bị khóa / xóa hoặc phiên đã bị thu hồi.
+     */
+    @Query("""
+            select u.role from User u where u.id = ?1 and u.status = vn.stagepass.core.user.User.Status.ACTIVE
+              and (u.credentialsChangedAt is null or u.credentialsChangedAt <= ?2)""")
+    Optional<User.Role> sessionRole(UUID id, java.time.Instant issuedAt);
+
     /** Vai trò hiện tại của tài khoản còn hoạt động (rỗng nếu đã bị khóa / xóa). Đọc mỗi request để khóa có hiệu lực ngay. */
     @Query("select u.role from User u where u.id = ?1 and u.status = vn.stagepass.core.user.User.Status.ACTIVE")
     Optional<User.Role> activeRole(UUID id);

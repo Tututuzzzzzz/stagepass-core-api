@@ -13,7 +13,17 @@ public record AppProperties(
         String webhookSecret,
         Bank bank,
         List<String> allowedOrigins,
-        List<String> adminEmails) {
+        List<String> adminEmails,
+        String webUrl,
+        String googleClientId,
+        Mail mail) {
+
+    /** Máy chủ SMTP gửi email (link đặt lại mật khẩu). Chưa có host thì link chỉ được ghi vào log (khi phát triển). */
+    public record Mail(String host, Integer port, String username, String password, String from) {
+        public boolean configured() {
+            return host != null && !host.isBlank();
+        }
+    }
 
     /**
      * Tài khoản nhận chuyển khoản nạp Xu (hiển thị cùng mã VietQR). Chưa khai báo đủ thì tính năng nạp Xu bị tắt.
@@ -31,6 +41,10 @@ public record AppProperties(
 
     public AppProperties {
         if (bank == null) bank = new Bank(null, null, null, null);
+        if (mail == null) mail = new Mail(null, null, null, null, null);
+        if (webUrl == null || webUrl.isBlank()) webUrl = "http://localhost:3000";
+        webUrl = webUrl.replaceAll("/+$", "");
+        if (googleClientId != null && googleClientId.isBlank()) googleClientId = null;
         if (jwtSecret == null || jwtSecret.length() < 32) {
             throw new IllegalStateException("stagepass.jwt-secret phải dài ít nhất 32 ký tự");
         }

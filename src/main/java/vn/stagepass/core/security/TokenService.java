@@ -32,6 +32,8 @@ public class TokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(props.tokenTtl()))
                 .claim("role", role)
+                // thời điểm cấp theo mili giây (iat chỉ tính theo giây), để thu hồi phiên chính xác khi đổi mật khẩu
+                .claim("iat_ms", now.toEpochMilli())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

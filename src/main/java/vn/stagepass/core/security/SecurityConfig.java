@@ -76,8 +76,9 @@ public class SecurityConfig {
             }
             if (token == null) return null;
             try {
-                // Tài khoản bị khóa / đã xóa: coi như chưa đăng nhập ngay lập tức, không chờ token hết hạn.
-                var role = users.activeRole(UUID.fromString(decoder.decode(token).getSubject()));
+                // Tài khoản bị khóa / đã xóa, hoặc phiên cấp trước lần đổi mật khẩu: coi như chưa đăng nhập ngay.
+                var jwt = decoder.decode(token);
+                var role = users.sessionRole(UUID.fromString(jwt.getSubject()), issuedAt(jwt));
                 if (role.isEmpty()) return null;
                 req.setAttribute(ROLE_ATTR, role.get());
                 return token;
@@ -85,6 +86,13 @@ public class SecurityConfig {
                 return null;
             }
         };
+    }
+
+    /** Thời điểm cấp phiên: ưu tiên iat_ms (mili giây), token cũ chỉ có iat (giây). */
+    private static java.time.Instant issuedAt(org.springframework.security.oauth2.jwt.Jwt jwt) {
+        Object ms = jwt.getClaims().get("iat_ms");
+        if (ms instanceof Number n) return java.time.Instant.ofEpochMilli(n.longValue());
+        return jwt.getIssuedAt() == null ? java.time.Instant.EPOCH : jwt.getIssuedAt();
     }
 
     /**
@@ -106,7 +114,9 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout",
+                                "/api/v1/auth/google", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/config").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/**", "/api/v1/media/**", "/api/v1/catalog", "/api/v1/usernames/**", "/api/v1/explore").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
