@@ -19,9 +19,9 @@ Chạy cả hệ thống trên một máy chủ Linux (VPS) có Docker:
 4. Clone ba repo cạnh nhau:
 
    ```bash
-   git clone https://github.com/Stagepass-vn/stagepass-core-api.git
-   git clone https://github.com/Stagepass-vn/stagepass-web-app.git
-   git clone https://github.com/Stagepass-vn/stagepass-admin-web.git
+   git clone https://github.com/Tututuzzzzzz/stagepass-core-api.git
+   git clone https://github.com/Tututuzzzzzz/stagepass-web-app.git
+   git clone https://github.com/Tututuzzzzzz/stagepass-admin-web.git
    ```
 
 ## Chạy
