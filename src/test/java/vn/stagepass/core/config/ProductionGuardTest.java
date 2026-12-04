@@ -10,7 +10,7 @@ class ProductionGuardTest {
 
     private static AppProperties props(String jwt, String webhook, boolean secure, String webUrl, List<String> origins, String mailHost) {
         return new AppProperties(jwt, Duration.ofDays(7), secure, "/data/media", webhook, new AppProperties.Bank(null, null, null, null),
-                origins, List.of(), webUrl, null, new AppProperties.Mail(mailHost, 587, "u", "p", "no-reply@example.com"), "");
+                origins, List.of(), webUrl, null, new AppProperties.Mail(mailHost, 587, "u", "p", "no-reply@example.com", null), "");
     }
 
     @Test

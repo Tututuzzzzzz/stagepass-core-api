@@ -18,14 +18,19 @@ vào các bước dưới.
   Lý do: tránh giới hạn dung lượng request và băng thông của Vercel với video tới 300 MB.
   Trên Render, địa chỉ này tự lấy từ biến `RENDER_EXTERNAL_URL`, không cần đặt tay.
 
-## Lưu ý về gói dịch vụ (kiểm tra bảng giá hiện tại trước khi chọn)
+## Gói dịch vụ: hiện dùng gói FREE để chạy thử
 
+`render.yaml` đang để `plan: free` cho cả backend và database. Giới hạn cần biết:
+
+- Backend **ngủ** sau khoảng 15 phút không có truy cập; lần mở đầu chờ khoảng 1 phút (Spring Boot khởi động lại).
+- **Không có ổ đĩa**: ảnh / video lưu trong container và **mất mỗi khi backend khởi động lại** (ngủ dậy, deploy). Chỉ dùng để thử.
+- Render Free **chặn cổng SMTP** 25 / 465 / 587, nên email đặt lại mật khẩu gửi qua **API HTTPS của Brevo** (gói miễn phí).
+- Database Free có thời hạn (xem trang Render) và bị xóa khi hết hạn nếu không nâng cấp.
 - **Vercel Hobby chỉ dành cho dự án phi thương mại.** Khi bán Xu / VIP thật cần gói Pro.
-- **Render Free không dùng được cho backend này:** ngủ khi không có truy cập (Spring Boot khởi động lại khoảng 1 phút),
-  chặn cổng SMTP 25 / 465 / 587 (không gửi được email đặt lại mật khẩu), không gắn được ổ đĩa (ảnh / video mất khi deploy lại).
-  `render.yaml` dùng gói `starter` cho backend và `basic-256mb` cho database.
-- Có ổ đĩa (`disk`) thì Render chỉ chạy 1 bản backend và mỗi lần deploy có vài giây gián đoạn. Muốn bỏ ổ đĩa thì chuyển ảnh / video
-  sang Cloudflare R2 (chưa làm).
+
+Lên bản thật: trong `render.yaml` đổi service sang `starter`, database sang `basic-256mb` và thêm khối `disk`
+(có sẵn trong phần chú thích đầu file), push lên, rồi Render tự cập nhật. Muốn bỏ ổ đĩa thì chuyển ảnh / video sang
+Cloudflare R2 (chưa làm).
 
 ## Bước 1. Tạo 2 project trên Vercel (để biết tên miền)
 
@@ -55,9 +60,14 @@ Render → **New → Blueprint** → chọn repo `stagepass-core-api` (dùng `re
 | `WEB_URL` | `https://stagepass-web-app.vercel.app` |
 | `ALLOWED_ORIGINS` | `https://stagepass-web-app.vercel.app,https://stagepass-admin-web.vercel.app` |
 | `ADMIN_EMAILS` | email tài khoản quản trị (đăng ký trên web-app sau khi chạy) |
-| `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP của dịch vụ gửi email bạn chọn (cổng mặc định 587, STARTTLS) |
-| `GOOGLE_CLIENT_ID` | tùy chọn, xem bước 4 |
-| `BANK_NAME`, `BANK_BIN`, `BANK_ACCOUNT`, `BANK_HOLDER` | để trống nếu chưa mở nạp Xu |
+| `MAIL_BREVO_API_KEY` | khóa API Brevo (xem bên dưới) |
+| `MAIL_FROM` | địa chỉ gửi đã xác minh trong Brevo |
+| `GOOGLE_CLIENT_ID` | để trống (tùy chọn, xem bước 4) |
+
+**Lấy khóa Brevo (miễn phí, không cần tên miền riêng):** đăng ký brevo.com → **Senders, Domains & Dedicated IPs** →
+**Senders** → thêm và xác minh địa chỉ email bạn muốn dùng làm người gửi (đây là `MAIL_FROM`) → **SMTP & API** →
+**API Keys** → **Generate a new API key** (đây là `MAIL_BREVO_API_KEY`). Điền thẳng vào Render, không gửi khóa cho ai.
+Email gửi từ địa chỉ Gmail / Yahoo chưa có tên miền riêng có thể bị đưa vào thư mục Spam.
 
 `JWT_SECRET`, `WEBHOOK_SECRET` được Render tự sinh; thông tin database được nối tự động.
 
@@ -72,7 +82,7 @@ Nếu ở bước 1 bạn điền tạm `API_URL`, giờ sửa lại đúng đ�
    (kiểm tra tải tệp lớn thẳng lên Render).
 2. Đăng xuất → **Quên mật khẩu** → kiểm tra có nhận email.
 3. Mở trang quản trị → đăng nhập bằng tài khoản trên.
-4. Trên Render → service → **Disks**: dung lượng tăng sau khi tải ảnh.
+4. (Gói Free) ảnh vừa tải sẽ mất khi backend ngủ dậy hoặc deploy lại: đó là giới hạn của gói, không phải lỗi.
 
 ## Bước 4. Đăng nhập bằng Google (tùy chọn)
 

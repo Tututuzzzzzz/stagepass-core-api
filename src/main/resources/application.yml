@@ -66,5 +66,8 @@ stagepass:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     from: ${MAIL_FROM:}
+    # Khóa API Brevo (brevo.com → SMTP & API → API Keys). Đặt thì gửi email qua HTTPS thay cho SMTP;
+    # MAIL_FROM phải là địa chỉ gửi đã xác minh trong Brevo.
+    brevo-api-key: ${MAIL_BREVO_API_KEY:}
   # Email được cấp quyền quản trị (phân cách bằng dấu phẩy). Áp dụng khi khởi động, đăng ký và đăng nhập.
   admin-emails: ${ADMIN_EMAILS:}

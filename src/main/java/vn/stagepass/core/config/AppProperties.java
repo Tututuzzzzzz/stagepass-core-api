@@ -19,10 +19,17 @@ public record AppProperties(
         Mail mail,
         String mediaBaseUrl) {
 
-    /** Máy chủ SMTP gửi email (link đặt lại mật khẩu). Chưa có host thì link chỉ được ghi vào log (khi phát triển). */
-    public record Mail(String host, Integer port, String username, String password, String from) {
+    /**
+     * Gửi email (link đặt lại mật khẩu): qua API HTTPS của Brevo nếu có brevoApiKey (dùng được cả khi nhà cung cấp chặn
+     * cổng SMTP, vd. Render Free), nếu không thì qua SMTP. Chưa cấu hình gì: link chỉ được ghi vào log (khi phát triển).
+     */
+    public record Mail(String host, Integer port, String username, String password, String from, String brevoApiKey) {
+        public boolean useBrevo() {
+            return brevoApiKey != null && !brevoApiKey.isBlank();
+        }
+
         public boolean configured() {
-            return host != null && !host.isBlank();
+            return useBrevo() || (host != null && !host.isBlank());
         }
     }
 
@@ -42,7 +49,7 @@ public record AppProperties(
 
     public AppProperties {
         if (bank == null) bank = new Bank(null, null, null, null);
-        if (mail == null) mail = new Mail(null, null, null, null, null);
+        if (mail == null) mail = new Mail(null, null, null, null, null, null);
         if (webUrl == null || webUrl.isBlank()) webUrl = "http://localhost:3000";
         webUrl = webUrl.replaceAll("/+$", "");
         if (googleClientId != null && googleClientId.isBlank()) googleClientId = null;

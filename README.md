@@ -56,6 +56,7 @@ Cần Java 17, Maven 3.9 và PostgreSQL đang chạy ở `localhost:5432`.
 | `MEDIA_BASE_URL` | (trống; trên Render = `RENDER_EXTERNAL_URL`) | Địa chỉ công khai của API. Đặt khi web-app và API khác tên miền: đường dẫn ảnh / video và việc tải tệp lên đi thẳng tới API (`POST /media/upload-token` cấp mã 10 phút chỉ dùng để tải tệp) |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` | `localhost` / `5432` / `stagepass` | Dùng khi không đặt `DB_URL` (Render cấp theo từng phần) |
 | `GOOGLE_CLIENT_ID` | (trống) | OAuth Client ID loại "Web application" trên Google Cloud Console (Authorized JavaScript origins: địa chỉ web-app). Để trống thì tắt đăng nhập bằng Google |
+| `MAIL_BREVO_API_KEY` | (trống) | Khóa API Brevo: gửi email qua HTTPS thay cho SMTP (dùng khi nhà cung cấp chặn cổng SMTP, vd. Render Free). `MAIL_FROM` phải là địa chỉ đã xác minh trong Brevo |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | (trống) / `587` | SMTP gửi email đặt lại mật khẩu (STARTTLS). **Bắt buộc khi chạy thật**: chưa đặt `MAIL_HOST` thì nội dung email chỉ được ghi vào log |
 
 ## API (tiền tố `/api/v1`)

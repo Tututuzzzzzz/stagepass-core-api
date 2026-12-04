@@ -1,5 +1,18 @@
-# Render Blueprint: backend (Docker) + PostgreSQL 17 + ổ đĩa lưu ảnh / video.
+# Render Blueprint: backend (Docker) + PostgreSQL 17 — GÓI FREE để chạy thử.
 # Render → New → Blueprint → chọn repo này. Các biến "sync: false" được hỏi khi tạo; xem deploy/RENDER_VERCEL.md.
+#
+# Giới hạn của gói Free (chấp nhận khi chạy thử):
+#   - Backend ngủ sau ~15 phút không có truy cập; lần mở đầu chờ khoảng 1 phút.
+#   - KHÔNG có ổ đĩa: ảnh / video lưu trong container và MẤT mỗi khi backend khởi động lại (ngủ dậy, deploy).
+#   - Chặn cổng SMTP 25 / 465 / 587: email gửi qua API HTTPS của Brevo (MAIL_BREVO_API_KEY).
+#   - Database Free có thời hạn (xem trang Render); hết hạn sẽ bị xóa nếu không nâng cấp.
+#
+# Lên bản thật: đổi "plan: free" của service thành "starter", của database thành "basic-256mb",
+# và thêm ổ đĩa vào service:
+#     disk:
+#       name: media
+#       mountPath: /data/media
+#       sizeGB: 5
 
 services:
   - type: web
@@ -7,15 +20,9 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     region: singapore
-    # Gói Free không dùng được: ngủ khi không có truy cập (khởi động lại ~1 phút), chặn cổng SMTP, không gắn được ổ đĩa
-    plan: starter
+    plan: free
     healthCheckPath: /actuator/health
     autoDeploy: true
-    # Ảnh / video người dùng. Có ổ đĩa thì chỉ chạy được 1 bản và mỗi lần deploy có vài giây gián đoạn.
-    disk:
-      name: media
-      mountPath: /data/media
-      sizeGB: 5
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
@@ -56,25 +63,12 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
-      - key: MAIL_HOST
-        sync: false
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_USERNAME
-        sync: false
-      - key: MAIL_PASSWORD
+      # Email qua API Brevo (brevo.com, gói miễn phí): khóa API + địa chỉ gửi đã xác minh trong Brevo
+      - key: MAIL_BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false
       - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: BANK_NAME
-        sync: false
-      - key: BANK_BIN
-        sync: false
-      - key: BANK_ACCOUNT
-        sync: false
-      - key: BANK_HOLDER
         sync: false
 
 databases:
@@ -82,5 +76,5 @@ databases:
     databaseName: stagepass
     user: stagepass
     region: singapore
-    plan: basic-256mb
+    plan: free
     postgresMajorVersion: "17"

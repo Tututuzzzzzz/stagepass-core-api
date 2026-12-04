@@ -55,7 +55,12 @@ public class ProductionGuard {
         if (!p.mediaBaseUrl().isEmpty() && !p.mediaBaseUrl().startsWith("https://")) {
             out.add("MEDIA_BASE_URL: phải là địa chỉ HTTPS của API (hoặc để trống)");
         }
-        if (!p.mail().configured()) out.add("MAIL_HOST (và MAIL_USERNAME / MAIL_PASSWORD / MAIL_FROM): cần SMTP để gửi email đặt lại mật khẩu");
+        if (!p.mail().configured()) {
+            out.add("Email: đặt MAIL_BREVO_API_KEY (gửi qua API Brevo) hoặc MAIL_HOST / MAIL_USERNAME / MAIL_PASSWORD (SMTP) để gửi email đặt lại mật khẩu");
+        }
+        if (p.mail().configured() && (p.mail().from() == null || p.mail().from().isBlank())) {
+            out.add("MAIL_FROM: địa chỉ email gửi đi (với Brevo: địa chỉ đã xác minh trong tài khoản Brevo)");
+        }
         return out;
     }
 }
